@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yangi Yilingiz Bilan! 2027</title>
+   <link rel="icon" type="image/png" href="my-react-app/OIP (4).webp" />
+  <link rel="icon" type="image/svg+xml" href="my-react-app/OIP (4).webp" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #060b19;
+      font-family: 'Inter', sans-serif;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+    .glass-panel {
+      background: rgba(10, 18, 40, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 215, 0, 0.25);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    input::placeholder {
+      color: rgba(226, 232, 240, 0.55);
+    }
+    input {
+      user-select: text;
+    }
+  </style>
+
+  <!-- Three.js va OrbitControls CDN Import Map -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body class="text-slate-100">
+  <nav class="fixed top-0 left-0 right-0 z-10 glass-panel d-flex">
+    <div class="container mx-auto px-4 py-3">
+      <h1 class="text-xl font-bold text-amber-400">2027  yil tabriklaymiz</h1>
+    </div>
+    <div class="container mx-auto px-4 py-2 text-sm text-slate-300">
+      <p>Yangi yil bilan tabriklaymiz! 🎉</p>
+    </div>
+  </nav>
+
+  <!-- 3D Sahna Konteyneri -->
+  <div id="canvas-container"></div>
+
+  <!-- Pastki Boshqaruv Paneli (tepasida hech qanday yozuv yo'q) -->
+  <footer class="fixed bottom-4 left-1/2 -translate-x-1/2 z-10 w-[94%] max-w-2xl">
+    <div class="glass-panel rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
+      <form id="name-form" class="flex items-center w-full sm:flex-1 gap-2">
+        <input
+          id="recipient-input"
+          type="text"
+          maxlength="24"
+          placeholder="Ism yozing"
+          class="w-full bg-slate-900/80 text-slate-100 text-sm rounded-xl px-3.5 py-2.5 border border-amber-300/25 focus:outline-none focus:border-amber-400 transition"
+        />
+        <button
+          type="submit"
+          class="shrink-0 bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition shadow-lg shadow-amber-500/25 cursor-pointer"
+        >
+          🎆 Tabriklash
+        </button>
+      </form>
+
+      <button
+        id="firework-btn"
+        type="button"
+        class="w-full sm:w-auto shrink-0 bg-gradient-to-r from-rose-600 to-red-500 hover:from-rose-500 hover:to-red-400 active:scale-95 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition shadow-lg shadow-rose-600/30 cursor-pointer"
+      >
+        🎆 Mushakbozlik
+      </button>
+    </div>
+  </footer>
+
+  <!-- Asosiy 3D Skript -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('canvas-container');
+    const nameForm = document.getElementById('name-form');
+    const recipientInput = document.getElementById('recipient-input');
+    const fireworkBtn = document.getElementById('firework-btn');
+
+    // 1. Sahna, Kamera va Renderer
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060b19);
+    scene.fog = new THREE.FogExp2(0x070d20, 0.015);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 250);
+    camera.position.set(0, 8.6, 31);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.autoRotate = false; // Shahar aylanmaydi
+    controls.enableZoom = false; // Sichqoncha bilan yaqin-uzoq bo'lmaydi
+    controls.maxPolarAngle = Math.PI / 2 - 0.03;
+    controls.minDistance = 32;
+    controls.maxDistance = 32;
+    controls.target.set(0, 4.2, 0);
+
+    // 2. Yorqin zarracha teksturasi
+    function createGlowTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      grad.addColorStop(0.28, 'rgba(255, 245, 210, 0.85)');
+      grad.addColorStop(0.65, 'rgba(255, 210, 120, 0.25)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(canvas);
+    }
+    const glowTexture = createGlowTexture();
+
+    // 3. Yoritish tizimi
+    const ambientLight = new THREE.AmbientLight(0x3a5285, 0.9);
+    scene.add(ambientLight);
+
+    const moonLight = new THREE.DirectionalLight(0xbcd4ff, 1.3);
+    moonLight.position.set(-16, 28, 16);
+    moonLight.castShadow = true;
+    moonLight.shadow.mapSize.width = 2048;
+    moonLight.shadow.mapSize.height = 2048;
+    moonLight.shadow.camera.near = 1;
+    moonLight.shadow.camera.far = 75;
+    const d = 26;
+    moonLight.shadow.camera.left = -d;
+    moonLight.shadow.camera.right = d;
+    moonLight.shadow.camera.top = d;
+    moonLight.shadow.camera.bottom = -d;
+    scene.add(moonLight);
+
+    const treeGlowLight = new THREE.PointLight(0xffb703, 2.8, 16);
+    treeGlowLight.position.set(0, 4.5, 0);
+    scene.add(treeGlowLight);
+
+    // 4. Qorli yer maydoni va yulduzli osmon + oy
+    const groundGeo = new THREE.CircleGeometry(48, 64);
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0xe6f0ff,
+      roughness: 0.88,
+      metalness: 0.05
+    });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Oy
+    const moonMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(2.3, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0xfff8dc })
+    );
+    moonMesh.position.set(-18, 22, -24);
+    scene.add(moonMesh);
+
+    const moonHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: 0xdbeafe,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    moonHalo.scale.set(14, 14, 1);
+    moonMesh.add(moonHalo);
+
+    // Yulduzlar
+    const starCount = 900;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const r = 45 + Math.random() * 55;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.random() * Math.PI * 0.46;
+      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i * 3 + 1] = r * Math.cos(phi) + 4;
+      starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const stars = new THREE.Points(
+      starGeo,
+      new THREE.PointsMaterial({ color: 0xffffff, size: 0.35, map: glowTexture, transparent: true, opacity: 0.85 })
+    );
+    scene.add(stars);
+
+    // Ufqdagi qorli tog'lar zanjiri (Background)
+    const mountainsGroup = new THREE.Group();
+    scene.add(mountainsGroup);
+
+    const mountainCount = 22;
+    for (let i = 0; i < mountainCount; i++) {
+      const angle = (i / mountainCount) * Math.PI * 2;
+      const dist = 42 + (i % 3) * 4.5;
+      const radius = 8.5 + (i % 4) * 2.8;
+      const height = 10 + (i % 5) * 3.6;
+
+      // Tog' tanasi
+      const mtn = new THREE.Mesh(
+        new THREE.ConeGeometry(radius, height, 7),
+        new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          roughness: 0.95,
+          flatShading: true
+        })
+      );
+      mtn.position.set(Math.cos(angle) * dist, height * 0.45 - 0.6, Math.sin(angle) * dist);
+      mtn.rotation.y = i * 0.7;
+      mountainsGroup.add(mtn);
+
+      // Tog' cho'qqisidagi qor qalpoqchasi
+      const snowCap = new THREE.Mesh(
+        new THREE.ConeGeometry(radius * 0.42, height * 0.36, 7),
+        new THREE.MeshStandardMaterial({
+          color: 0xe2e8f0,
+          roughness: 0.75,
+          flatShading: true
+        })
+      );
+      snowCap.position.set(
+        Math.cos(angle) * dist,
+        height * 0.45 + height * 0.32 - 0.6,
+        Math.sin(angle) * dist
+      );
+      snowCap.rotation.y = i * 0.7;
+      mountainsGroup.add(snowCap);
+    }
+
+    // 5. Katta Bezatilgan Yangi Yil Archasi
+    const treeGroup = new THREE.Group();
+    scene.add(treeGroup);
+
+    // Archa tanasi
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.65, 1.8, 16),
+      new THREE.MeshStandardMaterial({ color: 0x4a2c11, roughness: 0.9 })
+    );
+    trunk.position.y = 0.9;
+    trunk.castShadow = true;
+    treeGroup.add(trunk);
+
+    // 5 qavatli yashil shoxlar va qor hoshiyalari
+    const tiers = [
+      { r: 3.3, h: 2.8, y: 2.6 },
+      { r: 2.75, h: 2.5, y: 4.1 },
+      { r: 2.15, h: 2.2, y: 5.5 },
+      { r: 1.55, h: 1.9, y: 6.75 },
+      { r: 0.95, h: 1.5, y: 7.85 }
+    ];
+
+    tiers.forEach((t, idx) => {
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(t.r, t.h, 24),
+        new THREE.MeshStandardMaterial({
+          color: idx % 2 === 0 ? 0x0f5132 : 0x146c43,
+          roughness: 0.72
+        })
+      );
+      cone.position.y = t.y;
+      cone.castShadow = true;
+      cone.receiveShadow = true;
+      treeGroup.add(cone);
+
+      // Shox chetidagi mayin qor halqasi
+      const snowRim = new THREE.Mesh(
+        new THREE.TorusGeometry(t.r * 0.93, 0.08, 8, 28),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 })
+      );
+      snowRim.rotation.x = Math.PI / 2;
+      snowRim.position.y = t.y - t.h * 0.45;
+      treeGroup.add(snowRim);
+    });
+
+    // Archa uchidagi yorqin oltin yulduz
+    const starShape = new THREE.Shape();
+    const spikes = 5;
+    for (let i = 0; i < spikes * 2; i++) {
+      const radius = i % 2 === 0 ? 0.68 : 0.28;
+      const angle = (i * Math.PI) / spikes - Math.PI / 2;
+      const x = Math.cos(angle) * radius;
+      const y = Math.sin(angle) * radius;
+      if (i === 0) starShape.moveTo(x, y);
+      else starShape.lineTo(x, y);
+    }
+    starShape.closePath();
+
+    const starGeo3D = new THREE.ExtrudeGeometry(starShape, {
+      depth: 0.16,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.04
+    });
+    starGeo3D.center();
+
+    const topStar = new THREE.Mesh(
+      starGeo3D,
+      new THREE.MeshStandardMaterial({
+        color: 0xffd700,
+        emissive: 0xffaa00,
+        emissiveIntensity: 0.9,
+        metalness: 0.6,
+        roughness: 0.2
+      })
+    );
+    topStar.position.y = 8.95;
+    treeGroup.add(topStar);
+
+    const starHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: 0xffd700,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    starHalo.scale.set(3.2, 3.2, 1);
+    topStar.add(starHalo);
+
+    // Miltillovchi girlyanda chiroqlari va o'yinchoq sharlar
+    const garlandLights = [];
+    const bulbColors = [0xff2a55, 0xffd700, 0x00e5ff, 0x76ff03, 0xff9100];
+    const totalBulbs = 95;
+    for (let i = 0; i < totalBulbs; i++) {
+      const t = i / totalBulbs;
+      const y = 1.6 + t * 6.8;
+      const maxR = 3.25 * (1 - t * 0.84);
+      const angle = t * Math.PI * 14;
+      const x = Math.cos(angle) * maxR;
+      const z = Math.sin(angle) * maxR;
+      const col = bulbColors[i % bulbColors.length];
+
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 10, 10),
+        new THREE.MeshStandardMaterial({
+          color: col,
+          emissive: col,
+          emissiveIntensity: 1.3
+        })
+      );
+      bulb.position.set(x, y, z);
+      treeGroup.add(bulb);
+      garlandLights.push({ mesh: bulb, phase: i * 0.45 });
+    }
+
+    // 6. Archa atrofidagi katta bayramona uylar (Shahar)
+    const cityGroup = new THREE.Group();
+    scene.add(cityGroup);
+
+    function createHouse(w, h, d, wallColor, roofColor) {
+      const house = new THREE.Group();
+
+      // Devor
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.85 })
+      );
+      body.position.y = h / 2;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      house.add(body);
+
+      // Qorli uchburchak tom
+      const roofH = h * 0.48;
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(Math.max(w, d) * 0.78, roofH, 4),
+        new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.7 })
+      );
+      roof.position.y = h + roofH / 2 - 0.05;
+      roof.rotation.y = Math.PI / 4;
+      roof.castShadow = true;
+      house.add(roof);
+
+      // Tom ustidagi oq qor qatlami
+      const snowRoof = new THREE.Mesh(
+        new THREE.ConeGeometry(Math.max(w, d) * 0.79, roofH * 0.92, 4),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 })
+      );
+      snowRoof.position.y = h + roofH / 2 + 0.06;
+      snowRoof.rotation.y = Math.PI / 4;
+      house.add(snowRoof);
+
+      // Mo'ri
+      const chimney = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 1.2, 0.45),
+        new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.9 })
+      );
+      chimney.position.set(w * 0.25, h + roofH * 0.65, 0);
+      house.add(chimney);
+
+      // Issiq sariq nur taratuvchi derazalar
+      const winMat = new THREE.MeshStandardMaterial({
+        color: 0xffdf73,
+        emissive: 0xffb703,
+        emissiveIntensity: 1.4
+      });
+
+      const cols = Math.max(2, Math.floor(w / 1.4));
+      const rows = Math.max(1, Math.floor(h / 2.2));
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const wx = (c - (cols - 1) / 2) * (w / (cols + 0.3));
+          const wy = 1.2 + r * 1.9;
+          if (wy < h - 0.6) {
+            const winFront = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.85, 0.08), winMat);
+            winFront.position.set(wx, wy, d / 2 + 0.02);
+            house.add(winFront);
+
+            const winBack = winFront.clone();
+            winBack.position.z = -d / 2 - 0.02;
+            house.add(winBack);
+          }
+        }
+      }
+
+      // Eshik
+      const door = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 1.35, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.8 })
+      );
+      door.position.set(0, 0.68, d / 2 + 0.02);
+      house.add(door);
+
+      return house;
+    }
+
+    const houseConfigs = [
+      { x: -10.5, z: -6.5, w: 3.8, h: 4.6, d: 3.6, wall: 0x334155, roof: 0x991b1b, rot: 0.45 },
+      { x: 10.8,  z: -6.2, w: 4.2, h: 5.2, d: 3.8, wall: 0x475569, roof: 0x1e3a8a, rot: -0.45 },
+      { x: -13.5, z: 2.5,  w: 3.6, h: 4.0, d: 3.5, wall: 0x3f3f46, roof: 0x7f1d1d, rot: 1.2 },
+      { x: 13.5,  z: 2.8,  w: 3.9, h: 4.4, d: 3.6, wall: 0x334155, roof: 0x065f46, rot: -1.2 },
+      { x: -5.8,  z: -12.5, w: 4.5, h: 5.6, d: 4.0, wall: 0x1e293b, roof: 0x9a3412, rot: 0.15 },
+      { x: 6.2,   z: -12.8, w: 4.3, h: 5.0, d: 3.8, wall: 0x374151, roof: 0x831843, rot: -0.2 },
+      // Tashqi 2-qator katta shahar uylari
+      { x: -21.5, z: -13.5, w: 5.2, h: 6.8, d: 4.6, wall: 0x1e293b, roof: 0x7f1d1d, rot: 0.35 },
+      { x: -15.5, z: -18.5, w: 5.6, h: 7.4, d: 4.8, wall: 0x334155, roof: 0x1e3a8a, rot: 0.12 },
+      { x: -3.5,  z: -21.0, w: 6.0, h: 8.2, d: 5.0, wall: 0x27272a, roof: 0x065f46, rot: 0.0 },
+      { x: 8.2,   z: -20.5, w: 5.4, h: 7.2, d: 4.6, wall: 0x1e293b, roof: 0x9a3412, rot: -0.15 },
+      { x: 18.5,  z: -16.5, w: 5.8, h: 7.8, d: 4.8, wall: 0x334155, roof: 0x831843, rot: -0.35 },
+      { x: 23.5,  z: -7.5,  w: 5.0, h: 6.4, d: 4.4, wall: 0x3f3f46, roof: 0x7f1d1d, rot: -0.65 },
+      { x: -23.0, z: -4.0,  w: 4.8, h: 6.2, d: 4.4, wall: 0x374151, roof: 0x1e3a8a, rot: 0.7 },
+      { x: -22.5, z: 7.5,   w: 4.9, h: 5.8, d: 4.3, wall: 0x1e293b, roof: 0x065f46, rot: 1.1 },
+      { x: 22.8,  z: 6.8,   w: 5.1, h: 6.1, d: 4.4, wall: 0x334155, roof: 0x9a3412, rot: -1.1 },
+      { x: -17.5, z: 19.5,  w: 4.7, h: 5.4, d: 4.2, wall: 0x27272a, roof: 0x7f1d1d, rot: 2.3 },
+      { x: 17.8,  z: 19.2,  w: 4.8, h: 5.6, d: 4.2, wall: 0x3f3f46, roof: 0x1e3a8a, rot: -2.3 }
+    ];
+
+    houseConfigs.forEach((cfg) => {
+      const hMesh = createHouse(cfg.w, cfg.h, cfg.d, cfg.wall, cfg.roof);
+      hMesh.position.set(cfg.x, 0, cfg.z);
+      hMesh.rotation.y = cfg.rot;
+      cityGroup.add(hMesh);
+    });
+
+    // Shahar ko'cha chiroqlari
+    const lampMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      metalness: 0.7,
+      roughness: 0.3
+    });
+    const lampBulbMat = new THREE.MeshBasicMaterial({ color: 0xffe58f });
+    const lampCoords = [
+      [-7.2, -14.8], [7.2, -14.8], [-12.2, -9.2], [12.2, -9.2],
+      [-16.2, 5.5], [16.2, 5.5], [-11.5, 17.8], [11.5, 17.8]
+    ];
+    lampCoords.forEach(([lx, lz]) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 3.6, 8), lampMat);
+      pole.position.set(lx, 1.8, lz);
+      cityGroup.add(pole);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), lampBulbMat);
+      head.position.set(lx, 3.65, lz);
+      cityGroup.add(head);
+    });
+
+    // To'g'ri chiziqli yo'llar va harakatlanuvchi mashinalar
+    const roadGroup = new THREE.Group();
+    scene.add(roadGroup);
+
+    const roadMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.9,
+      metalness: 0.08
+    });
+
+    // Archa atrofidagi maydonni bo'sh qoldirib, yo'llarni biroz uzoqroqqa surish
+    const roadOffset = 9.5;
+    const roadZLeft = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.04, 92), roadMat);
+    roadZLeft.position.set(-roadOffset, 0.02, 0);
+    roadZLeft.receiveShadow = true;
+    roadGroup.add(roadZLeft);
+
+    const roadZRight = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.04, 92), roadMat);
+    roadZRight.position.set(roadOffset, 0.02, 0);
+    roadZRight.receiveShadow = true;
+    roadGroup.add(roadZRight);
+
+    const roadXBack = new THREE.Mesh(new THREE.BoxGeometry(92, 0.04, 4.6), roadMat);
+    roadXBack.position.set(0, 0.02, -roadOffset);
+    roadXBack.receiveShadow = true;
+    roadGroup.add(roadXBack);
+
+    const roadXFront = new THREE.Mesh(new THREE.BoxGeometry(92, 0.04, 4.6), roadMat);
+    roadXFront.position.set(0, 0.02, roadOffset + 5.5);
+    roadXFront.receiveShadow = true;
+    roadGroup.add(roadXFront);
+
+    function createCar(bodyColor) {
+      const car = new THREE.Group();
+
+      const chassis = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.48, 2.2),
+        new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.35, metalness: 0.4 })
+      );
+      chassis.position.y = 0.38;
+      chassis.castShadow = true;
+      car.add(chassis);
+
+      const cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.96, 0.42, 1.15),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.5 })
+      );
+      cabin.position.set(0, 0.8, -0.1);
+      car.add(cabin);
+
+      // Old faralar (+Z yo'nalishda)
+      const headMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+      [-0.36, 0.36].forEach((lx) => {
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.08), headMat);
+        lamp.position.set(lx, 0.42, 1.12);
+        car.add(lamp);
+      });
+
+      // Orqa chiroqlar (-Z yo'nalishda)
+      const tailMat = new THREE.MeshBasicMaterial({ color: 0xff2a55 });
+      [-0.36, 0.36].forEach((lx) => {
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.08), tailMat);
+        lamp.position.set(lx, 0.42, -1.12);
+        car.add(lamp);
+      });
+
+      return car;
+    }
+
+    // Mashinalar faqat bitta o'q bo'ylab to'g'ri yuradi (burilmaydi)
+    const cars = [];
+    const carSpecs = [
+      { axis: 'z', lane: -roadOffset - 1.05, dir: 1, speed: 6.5, color: 0xef4444, start: -34 },
+      { axis: 'z', lane: roadOffset + 1.05, dir: -1, speed: 5.8, color: 0x3b82f6, start: 28 },
+      { axis: 'x', lane: -roadOffset - 1.05, dir: 1, speed: 6.1, color: 0xf59e0b, start: -30 },
+      { axis: 'x', lane: roadOffset + 1.05 + 5.5, dir: -1, speed: 5.4, color: 0x10b981, start: 36 },
+      { axis: 'z', lane: -roadOffset - 1.05, dir: 1, speed: 6.2, color: 0xa855f7, start: -4 },
+      { axis: 'x', lane: -roadOffset - 1.05, dir: 1, speed: 5.9, color: 0x06b6d4, start: 8 }
+    ];
+
+    carSpecs.forEach((spec) => {
+      const mesh = createCar(spec.color);
+      if (spec.axis === 'z') {
+        mesh.position.set(spec.lane, 0.04, spec.start);
+        mesh.rotation.y = spec.dir > 0 ? 0 : Math.PI;
+      } else {
+        mesh.position.set(spec.start, 0.04, spec.lane);
+        mesh.rotation.y = spec.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      }
+      scene.add(mesh);
+      cars.push({ ...spec, mesh, coord: spec.start });
+    });
+
+    // Yo'laklarda yuruvchi odamlar
+    const pedestrians = [];
+    function createPerson(coatColor) {
+      const person = new THREE.Group();
+      const torso = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.22, 0.72, 10),
+        new THREE.MeshStandardMaterial({ color: coatColor, roughness: 0.7 })
+      );
+      torso.position.y = 0.68;
+      person.add(torso);
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.15, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffedd5 })
+      );
+      head.position.y = 1.18;
+      person.add(head);
+
+      const leftLeg = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 0.36, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b })
+      );
+      leftLeg.position.set(-0.08, 0.18, 0);
+      person.add(leftLeg);
+
+      const rightLeg = leftLeg.clone();
+      rightLeg.position.x = 0.08;
+      person.add(rightLeg);
+
+      return { person, leftLeg, rightLeg };
+    }
+
+    const walkerColors = [0xe11d48, 0x0284c7, 0x16a34a, 0xd97706, 0x7c3aed];
+    for (let i = 0; i < 6; i++) {
+      const { person, leftLeg, rightLeg } = createPerson(walkerColors[i % walkerColors.length]);
+      const angle = (i / 6) * Math.PI * 2;
+      const radius = 6.2 + (i % 2) * 1.4;
+      person.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+      scene.add(person);
+      pedestrians.push({
+        person,
+        leftLeg,
+        rightLeg,
+        angle,
+        radius,
+        speed: (i % 2 === 0 ? 1 : -1) * (0.22 + (i % 3) * 0.05),
+        phase: i * 1.2
+      });
+    }
+
+    // Archa tagidagi sovg'a qutilari
+    const giftsGroup = new THREE.Group();
+    scene.add(giftsGroup);
+
+    const giftPalette = [
+      { box: 0xe11d48, ribbon: 0xfacc15 },
+      { box: 0x2563eb, ribbon: 0xffffff },
+      { box: 0x16a34a, ribbon: 0xfef08a },
+      { box: 0x9333ea, ribbon: 0xfde047 },
+      { box: 0xf97316, ribbon: 0xffffff }
+    ];
+
+    function createGiftBox(size, colorObj) {
+      const g = new THREE.Group();
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(size, size * 0.85, size),
+        new THREE.MeshStandardMaterial({ color: colorObj.box, roughness: 0.45 })
+      );
+      box.position.y = (size * 0.85) / 2;
+      box.castShadow = true;
+      g.add(box);
+
+      const rib1 = new THREE.Mesh(
+        new THREE.BoxGeometry(size * 1.03, size * 0.87, size * 0.18),
+        new THREE.MeshStandardMaterial({ color: colorObj.ribbon, roughness: 0.3 })
+      );
+      rib1.position.y = (size * 0.85) / 2;
+      g.add(rib1);
+
+      const rib2 = new THREE.Mesh(
+        new THREE.BoxGeometry(size * 0.18, size * 0.87, size * 1.03),
+        new THREE.MeshStandardMaterial({ color: colorObj.ribbon, roughness: 0.3 })
+      );
+      rib2.position.y = (size * 0.85) / 2;
+      g.add(rib2);
+
+      return g;
+    }
+
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2 + 0.2;
+      const dist = 2.0 + (i % 3) * 0.65;
+      const sz = 0.55 + (i % 3) * 0.18;
+      const gift = createGiftBox(sz, giftPalette[i % giftPalette.length]);
+      gift.position.set(Math.cos(ang) * dist, 0, Math.sin(ang) * dist);
+      gift.rotation.y = Math.random() * Math.PI;
+      giftsGroup.add(gift);
+    }
+
+    let droppedGiftCount = 0;
+    function spawnDroppedGiftAtTree() {
+      if (droppedGiftCount > 28) return;
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 2.4 + Math.random() * 1.6;
+      const gift = createGiftBox(0.62, giftPalette[Math.floor(Math.random() * giftPalette.length)]);
+      gift.position.set(Math.cos(ang) * dist, 0, Math.sin(ang) * dist);
+      gift.rotation.y = Math.random() * Math.PI;
+      giftsGroup.add(gift);
+      droppedGiftCount++;
+    }
+
+    // 7. Qor Bobo, Qor Qiz va ikki kiyik qo'shilgan sehrli chana
+    const sleighGroup = new THREE.Group();
+    scene.add(sleighGroup);
+
+    // Chana korpusi
+    const sleighBody = new THREE.Mesh(
+      new THREE.BoxGeometry(1.4, 0.65, 2.3),
+      new THREE.MeshStandardMaterial({ color: 0xb91c1c, metalness: 0.3, roughness: 0.4 })
+    );
+    sleighBody.position.y = 0.55;
+    sleighGroup.add(sleighBody);
+
+    // Chana chang'ilari (oltin)
+    const runnerMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.2 });
+    [-0.65, 0.65].forEach((rx) => {
+      const runner = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.8), runnerMat);
+      runner.position.set(rx, 0.12, 0.15);
+      sleighGroup.add(runner);
+    });
+
+    // Qor Bobo (chap o'rindiqda)
+    const santaGroup = new THREE.Group();
+    santaGroup.position.set(-0.32, 0.9, -0.2);
+    const santaCoat = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.32, 0.65, 14),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+    );
+    santaCoat.position.y = 0.32;
+    santaGroup.add(santaCoat);
+
+    const santaHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.2, 14, 14),
+      new THREE.MeshStandardMaterial({ color: 0xffedd5 })
+    );
+    santaHead.position.y = 0.78;
+    santaGroup.add(santaHead);
+
+    const santaBeard = new THREE.Mesh(
+      new THREE.ConeGeometry(0.18, 0.32, 12),
+      new THREE.MeshStandardMaterial({ color: 0xffffff })
+    );
+    santaBeard.rotation.x = Math.PI;
+    santaBeard.position.set(0, 0.64, 0.14);
+    santaGroup.add(santaBeard);
+
+    const santaHat = new THREE.Mesh(
+      new THREE.ConeGeometry(0.21, 0.38, 12),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+    );
+    santaHat.position.set(0, 1.04, -0.03);
+    santaHat.rotation.x = -0.2;
+    santaGroup.add(santaHat);
+    sleighGroup.add(santaGroup);
+
+    // Qor Qiz (o'ng o'rindiqda)
+    const maidenGroup = new THREE.Group();
+    maidenGroup.position.set(0.32, 0.9, -0.2);
+    const maidenCoat = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.2, 0.28, 0.62, 14),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7 })
+    );
+    maidenCoat.position.y = 0.31;
+    maidenGroup.add(maidenCoat);
+
+    const maidenHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 14, 14),
+      new THREE.MeshStandardMaterial({ color: 0xffedd5 })
+    );
+    maidenHead.position.y = 0.75;
+    maidenGroup.add(maidenHead);
+
+    const maidenCrown = new THREE.Mesh(
+      new THREE.ConeGeometry(0.19, 0.28, 12),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+    );
+    maidenCrown.position.y = 0.96;
+    maidenGroup.add(maidenCrown);
+    sleighGroup.add(maidenGroup);
+
+    // Chana orqasidagi sovg'a qopi
+    const giftSack = new THREE.Mesh(
+      new THREE.SphereGeometry(0.45, 14, 14),
+      new THREE.MeshStandardMaterial({ color: 0x991b1b })
+    );
+    giftSack.position.set(0, 1.05, -0.78);
+    sleighGroup.add(giftSack);
+
+    // 2 ta shimol bug'usi (kiyik)
+    function createReindeer() {
+      const deer = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 0.36, 0.85),
+        new THREE.MeshStandardMaterial({ color: 0x854d0e })
+      );
+      body.position.y = 0.55;
+      deer.add(body);
+
+      const neck = new THREE.Mesh(
+        new THREE.BoxGeometry(0.2, 0.42, 0.22),
+        new THREE.MeshStandardMaterial({ color: 0x854d0e })
+      );
+      neck.position.set(0, 0.82, 0.35);
+      neck.rotation.x = 0.25;
+      deer.add(neck);
+
+      const head = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.22, 0.34),
+        new THREE.MeshStandardMaterial({ color: 0x713f12 })
+      );
+      head.position.set(0, 1.02, 0.48);
+      deer.add(head);
+
+      // Qizil yorqin burun (Rudolf)
+      const nose = new THREE.Mesh(
+        new THREE.SphereGeometry(0.06, 8, 8),
+        new THREE.MeshStandardMaterial({ color: 0xff0033, emissive: 0xff0033, emissiveIntensity: 1.5 })
+      );
+      nose.position.set(0, 1.02, 0.66);
+      deer.add(nose);
+
+      // Oyoqlar
+      [[-0.12, 0.28], [0.12, 0.28], [-0.12, -0.28], [0.12, -0.28]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.45, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0x713f12 })
+        );
+        leg.position.set(lx, 0.22, lz);
+        deer.add(leg);
+      });
+
+      return deer;
+    }
+
+    const deerLeft = createReindeer();
+    deerLeft.position.set(-0.42, 0, 2.2);
+    sleighGroup.add(deerLeft);
+
+    const deerRight = createReindeer();
+    deerRight.position.set(0.42, 0, 2.2);
+    sleighGroup.add(deerRight);
+
+    // Qor Bobo ovozi ("Ho-ho-ho! [Ism], Yangi yilingiz bilan!") — matn bulutisiz
+    function speakSantaGreeting(name) {
+      const cleanName = name.trim() || 'Aziz do‘stim';
+
+      // Qo'ng'iroqcha sadosi (Web Audio API)
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.11);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime + i * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.11 + 0.55);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.11);
+            osc.stop(ctx.currentTime + i * 0.11 + 0.6);
+          });
+        }
+      } catch (e) {}
+
+      // Web Speech API orqali ovozli tabrik
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(`Ho-ho-ho! ${cleanName}, Yangi yilingiz bilan!`);
+        utter.pitch = 0.65; // Qor Boboning yo'g'on ovozi
+        utter.rate = 0.92;
+        utter.volume = 1;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    const sleighState = {
+      angle: 0,
+      mode: 'orbit',
+      timer: 0
+    };
+
+    function triggerSleighDelivery() {
+      if (sleighState.mode === 'orbit') {
+        sleighState.mode = 'landing';
+        sleighState.timer = 0;
+      }
+    }
+
+    function updateSleighFlight(delta, elapsedTime) {
+      sleighState.timer += delta;
+      const bobY = Math.sin(elapsedTime * 3.2) * 0.14;
+
+      // Kiyik oyoqlari yugurish animatsiyasi
+      deerLeft.rotation.x = Math.sin(elapsedTime * 8) * 0.08;
+      deerRight.rotation.x = Math.cos(elapsedTime * 8) * 0.08;
+
+      if (sleighState.mode === 'orbit') {
+        sleighState.angle += delta * 0.36;
+        const radius = 14.5;
+        const targetX = Math.cos(sleighState.angle) * radius;
+        const targetZ = Math.sin(sleighState.angle) * radius;
+        const targetY = 7.8 + bobY;
+
+        sleighGroup.position.lerp(new THREE.Vector3(targetX, targetY, targetZ), delta * 2.5);
+
+        const nextAngle = sleighState.angle + 0.08;
+        const lookTarget = new THREE.Vector3(
+          Math.cos(nextAngle) * radius,
+          targetY,
+          Math.sin(nextAngle) * radius
+        );
+        sleighGroup.lookAt(lookTarget);
+
+        // Har 14 soniyada sovg'a tashlash uchun archa yoniga qo'nadi
+        if (sleighState.timer > 14) {
+          triggerSleighDelivery();
+        }
+      } else if (sleighState.mode === 'landing') {
+        const targetPos = new THREE.Vector3(3.8, 0.3, 3.8);
+        sleighGroup.position.lerp(targetPos, delta * 2.1);
+
+        const lookTarget = new THREE.Vector3(0, 0.3, 0);
+        sleighGroup.lookAt(lookTarget);
+
+        if (sleighGroup.position.distanceTo(targetPos) < 0.38 || sleighState.timer > 2.8) {
+          sleighState.mode = 'delivering';
+          sleighState.timer = 0;
+          spawnDroppedGiftAtTree();
+          spawnDroppedGiftAtTree();
+        }
+      } else if (sleighState.mode === 'delivering') {
+        sleighGroup.position.y = 0.28 + Math.sin(elapsedTime * 5) * 0.03;
+
+        if (sleighState.timer > 1.8) {
+          sleighState.mode = 'orbit';
+          sleighState.timer = 0;
+          sleighState.angle = Math.atan2(sleighGroup.position.z, sleighGroup.position.x);
+        }
+      }
+    }
+
+    // 8. Doimiy yog'ib turuvchi qor zarralari
+    const snowCount = 2200;
+    const snowPositions = new Float32Array(snowCount * 3);
+    const snowVelocities = new Float32Array(snowCount);
+
+    for (let i = 0; i < snowCount; i++) {
+      snowPositions[i * 3] = (Math.random() - 0.5) * 70;
+      snowPositions[i * 3 + 1] = Math.random() * 34;
+      snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 70;
+      snowVelocities[i] = 1.1 + Math.random() * 1.8;
+    }
+
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+    const snowMat = new THREE.PointsMaterial({
+      color: 0xffffff,
+      size: 0.24,
+      map: glowTexture,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false
+    });
+    const snowSystem = new THREE.Points(snowGeo, snowMat);
+    scene.add(snowSystem);
+
+    // 9. Oddiy mushakbozlik va Ism chiqarib, so'ng kichik yog'duga aylanib tushuvchi tizim
+    const fireworks = [];
+    const nameFireworks = [];
+
+    function spawnRandomFirework() {
+      const originX = (Math.random() - 0.5) * 24;
+      const originZ = -6 + (Math.random() - 0.5) * 14;
+      const burstY = 12 + Math.random() * 6;
+      const hue = Math.random();
+      const color = new THREE.Color().setHSL(hue, 0.95, 0.6);
+
+      const count = 130;
+      const positions = new Float32Array(count * 3);
+      const velocities = [];
+
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = originX;
+        positions[i * 3 + 1] = burstY;
+        positions[i * 3 + 2] = originZ;
+
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const speed = 2.5 + Math.random() * 5.2;
+
+        velocities.push({
+          x: Math.sin(phi) * Math.cos(theta) * speed,
+          y: Math.cos(phi) * speed,
+          z: Math.sin(phi) * Math.sin(theta) * speed
+        });
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color,
+        size: 0.35,
+        map: glowTexture,
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+      fireworks.push({ points, velocities, age: 0, maxAge: 2.1 });
+    }
+
+    // Matn nuqtalarini 2D canvasdan ajratib olib 3D mushak zarrachalariga aylantirish
+    function sampleTextPoints(text) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 900;
+      canvas.height = 220;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      let fontSize = 115;
+      ctx.font = `900 ${fontSize}px Inter, Arial, sans-serif`;
+      while (ctx.measureText(text).width > 820 && fontSize > 42) {
+        fontSize -= 6;
+        ctx.font = `900 ${fontSize}px Inter, Arial, sans-serif`;
+      }
+
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      const pts = [];
+      const step = 4;
+
+      for (let y = 0; y < canvas.height; y += step) {
+        for (let x = 0; x < canvas.width; x += step) {
+          const idx = (y * canvas.width + x) * 4;
+          if (imgData[idx] > 140) {
+            pts.push({
+              x: (x - canvas.width / 2) * 0.032,
+              y: (canvas.height / 2 - y) * 0.032 + 11.6,
+              z: (Math.random() - 0.5) * 0.45
+            });
+          }
+        }
+      }
+      return pts;
+    }
+
+    function launchNameFirework(name) {
+      const label = (name.trim() || 'YANGI YIL 2027').toUpperCase();
+      const targetPoints = sampleTextPoints(label);
+      if (targetPoints.length === 0) return;
+
+      const count = targetPoints.length;
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const startPositions = [];
+      const driftVelocities = [];
+
+      const palette = [
+        new THREE.Color(0xfff3b0),
+        new THREE.Color(0xffd700),
+        new THREE.Color(0xffffff),
+        new THREE.Color(0xff5d8f),
+        new THREE.Color(0x72efdd)
+      ];
+
+      for (let i = 0; i < count; i++) {
+        // Yerdan ko'tarilish nuqtasi
+        const sx = (Math.random() - 0.5) * 6;
+        const sy = 0.5;
+        const sz = -2 + (Math.random() - 0.5) * 3;
+        positions[i * 3] = sx;
+        positions[i * 3 + 1] = sy;
+        positions[i * 3 + 2] = sz;
+        startPositions.push({ x: sx, y: sy, z: sz });
+
+        const c = palette[i % palette.length];
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+
+        // Ism hosil bo'lgandan keyin kichik yog'duga aylanib pastga mayin yog'ilishi uchun tezlik
+        driftVelocities.push({
+          vx: (Math.random() - 0.5) * 0.75,
+          vy: -(0.85 + Math.random() * 1.45),
+          vz: (Math.random() - 0.5) * 0.75,
+          sway: Math.random() * Math.PI * 2
+        });
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.62,
+        map: glowTexture,
+        vertexColors: true,
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        sizeAttenuation: true
+      });
+
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+
+      nameFireworks.push({
+        points,
+        mat,
+        startPositions,
+        targetPoints,
+        driftVelocities,
+        age: 0
+      });
+
+      // Yon atrofda ham qo'shimcha bayram mushaklari otilsin
+      spawnRandomFirework();
+      setTimeout(spawnRandomFirework, 280);
+      setTimeout(spawnRandomFirework, 560);
+    }
+
+    // Forma va tugma hodisalari
+    nameForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const enteredName = recipientInput.value.trim();
+      if (!enteredName) return;
+      launchNameFirework(enteredName);
+      speakSantaGreeting(enteredName);
+      triggerSleighDelivery();
+    });
+
+    fireworkBtn.addEventListener('click', () => {
+      spawnRandomFirework();
+      setTimeout(spawnRandomFirework, 220);
+      setTimeout(spawnRandomFirework, 440);
+    });
+
+    // O'lcham o'zgarishiga moslashish
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // 10. Asosiy Animatsiya Sikli
+    const clock = new THREE.Clock();
+    let autoFireworkTimer = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const delta = Math.min(clock.getDelta(), 0.05);
+      const elapsedTime = clock.getElapsedTime();
+
+      // Archa uchidagi yulduz va chiroqlar miltillashi
+      topStar.rotation.y = elapsedTime * 1.2;
+      garlandLights.forEach((b) => {
+        const pulse = 0.75 + Math.sin(elapsedTime * 4.5 + b.phase) * 0.65;
+        b.mesh.material.emissiveIntensity = Math.max(0.2, pulse);
+      });
+
+      // Qor Bobo va Qorqiz chanasi parvozi
+      updateSleighFlight(delta, elapsedTime);
+
+      // Mashinalarni faqat to'g'ri chiziq bo'ylab harakatlantirish
+      const bound = 42;
+      cars.forEach((car) => {
+        car.coord += car.dir * car.speed * delta;
+        if (car.dir > 0 && car.coord > bound) car.coord = -bound;
+        if (car.dir < 0 && car.coord < -bound) car.coord = bound;
+
+        if (car.axis === 'z') {
+          car.mesh.position.z = car.coord;
+        } else {
+          car.mesh.position.x = car.coord;
+        }
+      });
+
+      // Piyodalarni sayr qildirish
+      pedestrians.forEach((p) => {
+        p.angle += p.speed * delta;
+        const nx = Math.cos(p.angle) * p.radius;
+        const nz = Math.sin(p.angle) * p.radius;
+        const nextAngle = p.angle + Math.sign(p.speed) * 0.1;
+        p.person.position.set(nx, 0, nz);
+        p.person.lookAt(Math.cos(nextAngle) * p.radius, 0, Math.sin(nextAngle) * p.radius);
+
+        const swing = Math.sin(elapsedTime * 7 + p.phase) * 0.45;
+        p.leftLeg.rotation.x = swing;
+        p.rightLeg.rotation.x = -swing;
+      });
+
+      // Doimiy yog'ayotgan qor harakati
+      const sPos = snowGeo.attributes.position.array;
+      for (let i = 0; i < snowCount; i++) {
+        sPos[i * 3 + 1] -= snowVelocities[i] * delta;
+        sPos[i * 3] += Math.sin(elapsedTime + i) * 0.25 * delta;
+        if (sPos[i * 3 + 1] < 0) {
+          sPos[i * 3 + 1] = 34;
+        }
+      }
+      snowGeo.attributes.position.needsUpdate = true;
+
+      // Vaqti-vaqti bilan fon mushaklari
+      autoFireworkTimer += delta;
+      if (autoFireworkTimer > 4.2) {
+        autoFireworkTimer = 0;
+        spawnRandomFirework();
+      }
+
+      // Oddiy mushaklarni yangilash
+      for (let i = fireworks.length - 1; i >= 0; i--) {
+        const fw = fireworks[i];
+        fw.age += delta;
+        const pos = fw.points.geometry.attributes.position.array;
+        for (let j = 0; j < fw.velocities.length; j++) {
+          fw.velocities[j].y -= 2.4 * delta;
+          pos[j * 3] += fw.velocities[j].x * delta;
+          pos[j * 3 + 1] += fw.velocities[j].y * delta;
+          pos[j * 3 + 2] += fw.velocities[j].z * delta;
+        }
+        fw.points.geometry.attributes.position.needsUpdate = true;
+        fw.points.material.opacity = Math.max(0, 1 - fw.age / fw.maxAge);
+
+        if (fw.age >= fw.maxAge) {
+          scene.remove(fw.points);
+          fw.points.geometry.dispose();
+          fw.points.material.dispose();
+          fireworks.splice(i, 1);
+        }
+      }
+
+      // Ism mushakbozligi: 1) ko'tarilib ism yozadi, 2) porlab turadi, 3) kichik yog'duga aylanib pastga tushadi
+      for (let i = nameFireworks.length - 1; i >= 0; i--) {
+        const nf = nameFireworks[i];
+        nf.age += delta;
+        const pos = nf.points.geometry.attributes.position.array;
+        const count = nf.targetPoints.length;
+
+        if (nf.age < 1.1) {
+          // 1-bosqich: Yerdan uchib chiqib ism shaklini egallash
+          const t = nf.age / 1.1;
+          const ease = 1 - Math.pow(1 - t, 3);
+          for (let j = 0; j < count; j++) {
+            pos[j * 3] = nf.startPositions[j].x + (nf.targetPoints[j].x - nf.startPositions[j].x) * ease;
+            pos[j * 3 + 1] = nf.startPositions[j].y + (nf.targetPoints[j].y - nf.startPositions[j].y) * ease;
+            pos[j * 3 + 2] = nf.startPositions[j].z + (nf.targetPoints[j].z - nf.startPositions[j].z) * ease;
+          }
+          nf.mat.size = 0.62;
+        } else if (nf.age < 4.5) {
+          // 2-bosqich: Osmonda jilolanib turish
+          for (let j = 0; j < count; j++) {
+            pos[j * 3] = nf.targetPoints[j].x + Math.sin(elapsedTime * 6 + j) * 0.025;
+            pos[j * 3 + 1] = nf.targetPoints[j].y + Math.cos(elapsedTime * 5 + j) * 0.025;
+          }
+          nf.mat.size = 0.58 + Math.sin(elapsedTime * 10) * 0.08;
+        } else {
+          // 3-bosqich: Kichik yog'du uchqunlariga aylanib mayin pastga yog'ilib tushish
+          const fallTime = nf.age - 4.5;
+          nf.mat.size = Math.max(0.14, 0.56 - fallTime * 0.09); // Kichik yog'du zarrachalari
+          nf.mat.opacity = Math.max(0, 1 - fallTime / 4.2);
+
+          for (let j = 0; j < count; j++) {
+            const dv = nf.driftVelocities[j];
+            pos[j * 3] += (dv.vx + Math.sin(elapsedTime * 3 + dv.sway) * 0.35) * delta;
+            pos[j * 3 + 1] += dv.vy * delta;
+            pos[j * 3 + 2] += (dv.vz + Math.cos(elapsedTime * 3 + dv.sway) * 0.35) * delta;
+
+            if (pos[j * 3 + 1] < 0.05) {
+              pos[j * 3 + 1] = 0.05;
+            }
+          }
+
+          if (fallTime >= 4.2) {
+            scene.remove(nf.points);
+            nf.points.geometry.dispose();
+            nf.mat.dispose();
+            nameFireworks.splice(i, 1);
+            continue;
+          }
+        }
+
+        nf.points.geometry.attributes.position.needsUpdate = true;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // Dastlabki mushak va animatsiyani boshlash
+    spawnRandomFirework();
+    animate();
+  </script>
+</body>
+</html>
