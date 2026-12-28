@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Qorbobo va Aylana Yo'lli Shahar</title>Q
+  <title>Qorbobo va Aylana Yo'lli Shahar</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     html, body {
@@ -25,6 +25,7 @@
       background: rgba(9, 17, 36, 0.72);
       backdrop-filter: blur(10px);
       border: 1px solid rgba(148, 163, 184, 0.25);
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     .ctrl-btn {
       width: 48px;
@@ -49,24 +50,41 @@
     }
     .dock-btn {
       transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
-      box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+      box-shadow: 0 10px 26px rgba(2, 6, 23, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
     }
     .dock-btn:hover {
-      filter: brightness(1.08);
+      filter: brightness(1.1);
+      transform: translateY(-1px);
     }
     .dock-btn:active {
       transform: scale(0.95);
     }
+    .aurora-ribbon {
+      position: fixed;
+      inset: -12% -10% auto -10%;
+      height: 36vh;
+      pointer-events: none;
+      z-index: 5;
+      background:
+        radial-gradient(ellipse 45% 65% at 22% 30%, rgba(56, 189, 248, 0.22), transparent 70%),
+        radial-gradient(ellipse 50% 70% at 62% 20%, rgba(168, 85, 247, 0.2), transparent 72%),
+        radial-gradient(ellipse 40% 55% at 85% 40%, rgba(16, 185, 129, 0.16), transparent 70%);
+      filter: blur(28px);
+      animation: auroraShift 12s ease-in-out infinite alternate;
+    }
+    @keyframes auroraShift {
+      0% { transform: translate3d(-2%, 0, 0) scale(1); opacity: 0.75; }
+      100% { transform: translate3d(2.5%, 2%, 0) scale(1.06); opacity: 1; }
+    }
   </style>
 </head>
 <body>
+  <div class="aurora-ribbon" aria-hidden="true"></div>
   <canvas id="sceneCanvas"></canvas>
 
   <!-- Yuqori chap panel: holat va banner -->
   <div class="fixed top-4 left-4 z-20 flex flex-col gap-2 max-w-[92vw] w-80">
-    <div id="statusBadge" class="glass-panel text-slate-100 text-xs px-3.5 py-2 rounded-xl">
-      Erkin kamera (sichqoncha bilan aylantiring)
-    </div>
+    <div id="statusBadge" class="hidden glass-panel text-slate-100 text-xs px-3.5 py-2 rounded-xl"></div>
     <div id="customBanner" class="hidden glass-panel border-amber-300/40 text-amber-200 text-xs font-medium px-3.5 py-2 rounded-xl flex items-center justify-between gap-2">
       <span id="customBannerText" class="truncate"></span>
       <button id="clearNoteBtn" class="text-slate-300 hover:text-white text-[11px] cursor-pointer shrink-0">✕</button>
@@ -131,9 +149,6 @@
       >
         -
       </button>
-    </div>
-    <div class="glass-panel text-slate-200 text-[11px] px-4 py-1.5 rounded-full hidden sm:block">
-      WASD / Strelka: uchish • Space / Shift: tepa / past • E: mo'riga kirib sovg'a qo'yish • ESC: sichqonchani chiqarish
     </div>
   </div>
 
@@ -822,6 +837,24 @@
       );
       scene.add(snowPoints);
 
+      // Osmon yulduzlari (saytning bayramona ko'rinishini kuchaytirish uchun)
+      const starCount = 900;
+      const starPos = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const radius = 620 + Math.random() * 520;
+        starPos[i * 3] = Math.cos(theta) * radius;
+        starPos[i * 3 + 1] = 140 + Math.random() * 540;
+        starPos[i * 3 + 2] = Math.sin(theta) * radius;
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      const skyStars = new THREE.Points(
+        starGeo,
+        new THREE.PointsMaterial({ color: 0xe2e8f0, size: 2.4, transparent: true, opacity: 0.78 })
+      );
+      scene.add(skyStars);
+
       // 11. Boshqaruv, Pointer Lock va mo'riga kirish missiyasi
       const ctrlState = { fwd: false, back: false, left: false, right: false, up: false, down: false };
       let manualDrive = false;
@@ -834,6 +867,8 @@
 
       const giftColors = [0xef4444, 0x22c55e, 0x3b82f6, 0xa855f7, 0xf97316, 0xec4899];
       const deliveredGifts = [];
+      const skillBursts = [];
+      let skillCooldownUntil = 0;
       let chimneyMission = null;
 
       function playChime() {
@@ -852,6 +887,83 @@
           osc.start();
           osc.stop(ctx.currentTime + 0.36);
         } catch (e) {}
+      }
+
+      function playSkillSound() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            const t0 = ctx.currentTime + idx * 0.045;
+            osc.frequency.setValueAtTime(freq, t0);
+            gain.gain.setValueAtTime(0.09, t0);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 0.36);
+          });
+        } catch (e) {}
+      }
+
+      function castSantaSkill() {
+        const now = performance.now();
+        if (now < skillCooldownUntil) {
+          const leftSec = ((skillCooldownUntil - now) / 1000).toFixed(1);
+          showToast(`Skill qayta tiklanmoqda: ${leftSec}s`);
+          return;
+        }
+        skillCooldownUntil = now + 2200;
+        playSkillSound();
+
+        const origin = santaRig.position.clone().add(new THREE.Vector3(0, 3, 0));
+
+        // Kengayuvchi yorug'lik halqasi
+        const ringGeo = new THREE.RingGeometry(1.5, 3.8, 36);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0xfde047,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.95
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.copy(origin);
+        scene.add(ring);
+
+        // Atrofga uchuvchi sovg'a qutilari
+        const projectiles = [];
+        const count = 14;
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2;
+          const color = giftColors[i % giftColors.length];
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(2.4, 2.4, 2.4),
+            new THREE.MeshStandardMaterial({
+              color,
+              emissive: color,
+              emissiveIntensity: 0.45,
+              roughness: 0.25
+            })
+          );
+          mesh.position.copy(origin);
+          scene.add(mesh);
+
+          const speed = 58 + (i % 3) * 14;
+          const vel = new THREE.Vector3(
+            Math.cos(angle) * speed,
+            18 + (i % 2) * 8,
+            Math.sin(angle) * speed
+          );
+          projectiles.push({ mesh, vel });
+        }
+
+        skillBursts.push({ ring, projectiles, age: 0, maxAge: 1.35 });
+        showToast("Sovg'a Zarbasi (F) ishga tushdi!");
       }
 
       function startChimneyGiftMission() {
@@ -884,12 +996,14 @@
         if (active) {
           targetAltitude = santaRig.position.y;
           statusBadge.textContent = "Qorbobo rejimi (sichqoncha yashirilgan)";
+          statusBadge.classList.remove('hidden');
           if (renderer.domElement.requestPointerLock) {
             try { renderer.domElement.requestPointerLock(); } catch (e) {}
           }
           showToast("Boshqaruv yoqildi: WASD + Space/Shift");
         } else {
-          statusBadge.textContent = "Erkin kamera (sichqoncha bilan aylantiring)";
+          statusBadge.textContent = "";
+          statusBadge.classList.add('hidden');
           if (document.pointerLockElement && document.exitPointerLock) {
             try { document.exitPointerLock(); } catch (e) {}
           }
@@ -904,7 +1018,7 @@
           chaseDistance = Math.max(16, chaseDistance - 5);
         } else {
           const dir = camera.position.clone().sub(controls.target);
-          const len = Math.max(controls.minDistance, dir.length() * 0.85);
+          const len = Math.max(controls.minDistance, dir.length() * 0.84);
           dir.setLength(len);
           camera.position.copy(controls.target).add(dir);
         }
@@ -950,6 +1064,7 @@
         if (k === 'd' || e.key === 'ArrowRight') ctrlState.right = true;
         if (e.code === 'Space') { e.preventDefault(); ctrlState.up = true; }
         if (e.key === 'Shift') ctrlState.down = true;
+        if (k === 'Shift') ctrlState.down = true;
         if (k === 'e') startChimneyGiftMission();
       });
 
@@ -1038,12 +1153,45 @@
           if (arr[i * 3 + 1] < 0) arr[i * 3 + 1] = 220;
         }
         snowGeo.attributes.position.needsUpdate = true;
+        skyStars.rotation.y += dt * 0.012;
 
         // Sovg'alar tebranishi
         for (let i = 0; i < deliveredGifts.length; i++) {
           const dg = deliveredGifts[i];
           dg.mesh.rotation.y += dt * 1.4;
           dg.mesh.position.y = dg.baseY + Math.sin(t * 0.004 + dg.phase) * 0.45;
+        }
+
+        // Skill (F): yorug'lik halqasi va sovg'a zarbalari
+        for (let i = skillBursts.length - 1; i >= 0; i--) {
+          const b = skillBursts[i];
+          b.age += dt;
+          const p = Math.min(1, b.age / b.maxAge);
+
+          const scale = 1 + p * 26;
+          b.ring.scale.set(scale, scale, 1);
+          b.ring.material.opacity = (1 - p) * 0.9;
+
+          for (let j = 0; j < b.projectiles.length; j++) {
+            const pr = b.projectiles[j];
+            pr.vel.y -= 36 * dt;
+            pr.mesh.position.addScaledVector(pr.vel, dt);
+            pr.mesh.rotation.x += dt * 6;
+            pr.mesh.rotation.y += dt * 7;
+          }
+
+          if (b.age >= b.maxAge) {
+            scene.remove(b.ring);
+            b.ring.geometry.dispose();
+            b.ring.material.dispose();
+            for (let j = 0; j < b.projectiles.length; j++) {
+              const pr = b.projectiles[j];
+              scene.remove(pr.mesh);
+              pr.mesh.geometry.dispose();
+              pr.mesh.material.dispose();
+            }
+            skillBursts.splice(i, 1);
+          }
         }
 
         // Archa bezaklari va chiroqlarining miltillashi
